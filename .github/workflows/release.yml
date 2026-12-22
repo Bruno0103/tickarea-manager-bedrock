@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de release (ex: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Ensure zip is installed
+        run: command -v zip >/dev/null || (sudo apt-get update && sudo apt-get install -y zip)
+
+      - name: Build, validate, test, and package add-on
+        run: npm run build
+
+      - name: Generate release notes with SHA-256 checksums
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          mcaddon_files=(dist/TickAreaManager_v*.mcaddon)
+          bp_files=(dist/TickAreaManager_BP_v*.mcpack)
+          rp_files=(dist/TickAreaManager_RP_v*.mcpack)
+
+          if [ "${#mcaddon_files[@]}" -ne 1 ] || [ "${#bp_files[@]}" -ne 1 ] || [ "${#rp_files[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 .mcaddon, 1 BP .mcpack, and 1 RP .mcpack in dist/." >&2
+            ls -la dist/ >&2
+            exit 1
+          fi
+
+          mcaddon_path="${mcaddon_files[0]}"
+          bp_path="${bp_files[0]}"
+          rp_path="${rp_files[0]}"
+
+          mcaddon_name="$(basename "$mcaddon_path")"
+          bp_name="$(basename "$bp_path")"
+          rp_name="$(basename "$rp_path")"
+
+          mcaddon_size="$(stat -c '%s' "$mcaddon_path")"
+          bp_size="$(stat -c '%s' "$bp_path")"
+          rp_size="$(stat -c '%s' "$rp_path")"
+
+          mcaddon_sha="$(sha256sum "$mcaddon_path" | awk '{print $1}')"
+          bp_sha="$(sha256sum "$bp_path" | awk '{print $1}')"
+          rp_sha="$(sha256sum "$rp_path" | awk '{print $1}')"
+
+          cat <<EOF > release-notes.md
+          ## TickArea Manager ${TAG} — Minecraft Bedrock 26.70 / 26.71
+
+          Gerenciador modular, leve e **100% amigável a conquistas** de \`/tickingarea\` para **Minecraft Bedrock Edition 26.70 / 26.71** (\`min_engine_version: [1, 26, 70]\`), sem APIs experimentais/beta (\`@minecraft/server@2.12.0\` e \`@minecraft/server-ui@2.4.0\`).
+
+          ---
+
+          ### Como baixar e instalar (\`${mcaddon_name}\`)
+
+          Baixe o arquivo **\`${mcaddon_name}\`** nos assets abaixo — ele segue o padrão oficial Mojang (contém o Behavior Pack e o Resource Pack prontos para importação em um único passo):
+
+          - **Android**: baixe \`${mcaddon_name}\`, abra no gerenciador de arquivos (*Meus Arquivos*, *Files* ou *ZArchiver*) e toque em **Abrir com → Minecraft**. *(Se o navegador adicionar \`.zip\` ao final, renomeie removendo \`.zip\` antes de abrir.)*
+          - **Windows (10/11)**: baixe \`${mcaddon_name}\` e dê **duplo clique** no Explorador de Arquivos para importar automaticamente ambos os pacotes.
+          - **iOS / iPadOS**: salve \`${mcaddon_name}\` no app **Arquivos** (*Files*) e toque no arquivo (ou use **Compartilhar → Minecraft**).
+
+          **Ativação no mundo (sem desativar conquistas):**
+          1. Edite o mundo (Sobrevivência, **Cheats DESATIVADOS**, **Experimentos DESATIVADOS**).
+          2. Em **Pacotes de Comportamento**, ative **TickArea Manager (Comportamento)** — o **Resource Pack** vinculado é ativado automaticamente pelo \`manifest.json\`.
+          3. No jogo, crafte o **Radar de Chunks** (\`tickmap:controller\`) usando 2 Barras de Cobre, 2 Pós de Redstone e 1 Bússola.
+
+          *(Os arquivos \`${bp_name}\` e \`${rp_name}\` também estão disponíveis separadamente para servidores dedicados BDS ou importação manual.)*
+
+          ---
+
+          ### Principais recursos
+
+          - **Mapa visual uniforme**: grade top-down (\`7x7\`, \`9x9\` ou \`11x11\`) com blocos \`■\` coloridos e alinhamento consistente em Android, PC, Console e OreUI.
+          - **Partículas unicast (\`tickmap:boundary_marker\`)**: demarcação pré-confirmação enviada apenas ao jogador que está marcando ou inspecionando a área, com \`clearRun\` automático em idle (consumo zero sem prévias ativas).
+          - **Arquitetura modular Pub/Sub (\`TopicBus\`)**: serviços desacoplados com batching por tick, isolamento de falhas e adaptadores dedicados para as APIs oficiais do Bedrock.
+          - **Console Admin de Chunks (\`tickmap:admin_controller\`)**: item administrativo não-craftável entregue sem cheats a Operadores / tag \`tickmap_admin\`, com limites configuráveis, Modo Economia, pausa de emergência (\`remove_all\`) e trilha de auditoria.
+          - **Otimizado para Samsung Galaxy A03s (4 GB RAM / BDS)**: exclusivamente \`/tickingarea\` (zero entidades de chunk-loading e zero loops em idle), persistência fragmentada (\`<= 16 KB\` por shard) em Dynamic Properties e limites conservadores por padrão.
+
+          ---
+
+          ### Verificação de integridade (SHA-256)
+
+          | Arquivo | Tamanho (bytes) | SHA-256 |
+          | --- | ---: | --- |
+          | \`${mcaddon_name}\` | ${mcaddon_size} | \`${mcaddon_sha}\` |
+          | \`${bp_name}\` | ${bp_size} | \`${bp_sha}\` |
+          | \`${rp_name}\` | ${rp_size} | \`${rp_sha}\` |
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.mcaddon dist/*.mcpack -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" \
+              --title "TickArea Manager $TAG (Bedrock 26.70 / 26.71)" \
+              --notes-file release-notes.md
+          else
+            gh release create "$TAG" dist/*.mcaddon dist/*.mcpack -R "$GITHUB_REPOSITORY" \
+              --title "TickArea Manager $TAG (Bedrock 26.70 / 26.71)" \
+              --notes-file release-notes.md
+          fi
