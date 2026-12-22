@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "pack.name",
+    "description": "pack.description",
+    "uuid": "a7f3c910-4b2e-4d8a-9c11-7e5a2b020001",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "description": "TickArea Manager Resources",
+      "type": "resources",
+      "uuid": "a7f3c910-4b2e-4d8a-9c11-7e5a2b020002",
+      "version": [1, 0, 0]
+    }
+  ],
+  "metadata": {
+    "authors": ["TickArea Manager"],
+    "license": "MIT",
+    "product_type": "addon"
+  }
+}

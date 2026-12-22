@@ -1,0 +1,18 @@
+{
+  "name": "tickingarea-manager-addon",
+  "version": "1.0.0",
+  "description": "Ultra-lightweight Minecraft Bedrock 26.70/26.71 /tickingarea manager addon tuned for Galaxy A03s BDS",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:assets": "node scripts/build-assets.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "package": "node scripts/package.mjs",
+    "build": "npm run build:assets && npm run validate && npm test && npm run package"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

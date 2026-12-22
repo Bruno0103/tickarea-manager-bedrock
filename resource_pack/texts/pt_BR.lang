@@ -1,0 +1,4 @@
+pack.name=TickArea Manager (Recursos)
+pack.description=Texturas, ícones e partículas leves para o TickArea Manager (otimizado para Galaxy A03s 4GB)
+item.tickmap:controller.name=§aRadar de Chunks
+item.tickmap:admin_controller.name=§6Console Admin de Chunks

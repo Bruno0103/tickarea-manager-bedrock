@@ -1,0 +1,12 @@
+{
+  "resource_pack_name": "TickArea Manager",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "tickmap_controller": {
+      "textures": "textures/items/tickmap_controller"
+    },
+    "tickmap_admin_controller": {
+      "textures": "textures/items/tickmap_admin_controller"
+    }
+  }
+}

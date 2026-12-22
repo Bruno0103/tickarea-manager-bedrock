@@ -1,0 +1,4 @@
+pack.name=TickArea Manager (Resources)
+pack.description=Lightweight textures, icons, and particles for TickArea Manager (tuned for Galaxy A03s 4GB)
+item.tickmap:controller.name=§aChunk Radar
+item.tickmap:admin_controller.name=§6Chunk Admin Console
